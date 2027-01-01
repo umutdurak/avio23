@@ -1,0 +1,14 @@
+[package]
+name = "fcc"
+version = "0.1.0"
+edition = "2021"
+description = "The flight control computer of the hardware-in-the-loop link: the wire and the law"
+
+[dependencies]
+a653rs = { version = "0.6", features = ["macros"] }
+a653rs-linux = { path = "../../platform/a653rs-linux/partition", features = ["socket"] }
+a653rs-postcard = { version = "0.4", features = ["alloc"] }
+postcard = "1.0"
+log = "0.4"
+serde = { version = "1.0", features = ["derive"] }
+hil = { path = "../hil" }

@@ -7,6 +7,10 @@
 # node and restarts the node if a partition is missing (a restart has always
 # been enough to recover it).
 #
+# The plant of the workstation is not part of this check: the module flies
+# without it (the flight control law says that it is stale). `tools/hil.sh`
+# closes that loop.
+#
 #   tools/up.sh              # build if needed, start, verify
 #   tools/up.sh --build      # force a rebuild first
 #   tools/up.sh --timeout 60 # wait longer for a slow laptop
@@ -31,7 +35,7 @@ while [ $# -gt 0 ]; do
     esac
 done
 
-NODES="cpm_l_node cpm_f_node cpm_a_node cpm_e_node sim_gateway"
+NODES="cpm_l_node cpm_f_node cpm_a_node cpm_e_node fcc_node sim_gateway"
 
 # How many application loops each node must report. The gateways log
 # "Started ... Gateway Loop", the applications log "Started ... App".
@@ -41,12 +45,18 @@ expected_apps() {
         cpm_f_node) echo 3 ;;  # fuel_quantity, transfer_pump, fuel_controller
         cpm_a_node) echo 2 ;;  # bleed_air, temperature_reg
         cpm_e_node) echo 2 ;;  # generator_control, load_shedding
+        fcc_node) echo 2 ;;    # hil_link, flight_control
         *) echo 0 ;;
     esac
 }
 
 apps_started() { # node -> number of application loops logged so far
-    docker compose logs "$1" 2>/dev/null | grep -c 'Started .* App' || true
+    case "$1" in
+        # The flight control computer has no gateway and names its loops
+        # "HIL Link Loop" and "Flight Control Loop".
+        fcc_node) docker compose logs "$1" 2>/dev/null | grep -c 'Started .* Loop' || true ;;
+        *) docker compose logs "$1" 2>/dev/null | grep -c 'Started .* App' || true ;;
+    esac
 }
 
 gateway_started() { # node -> 1 if its gateway loop is running
@@ -60,17 +70,17 @@ gateway_started() { # node -> 1 if its gateway loop is running
 missing_nodes() { # prints the nodes that are not fully up yet; exit 1 if any
     local node apps want missing=0
     for node in $NODES; do
-        if [ "$node" = "sim_gateway" ]; then
-            if [ "$(gateway_started "$node")" != "1" ]; then
-                echo "$node"
-                missing=1
-            fi
-            continue
-        fi
         apps=$(apps_started "$node")
         want=$(expected_apps "$node")
-        if [ "$apps" -lt "$want" ] || [ "$(gateway_started "$node")" != "1" ]; then
-            echo "$node $apps/$want"
+        if [ "$apps" -lt "$want" ]; then
+            echo "$node $apps/$want applications"
+            missing=1
+            continue
+        fi
+        # Every node with applications behind a gateway needs the gateway too.
+        # The FCC has no gateway: it is two partitions and no network of its own.
+        if [ "$node" != "fcc_node" ] && [ "$(gateway_started "$node")" != "1" ]; then
+            echo "$node without its gateway loop"
             missing=1
         fi
     done

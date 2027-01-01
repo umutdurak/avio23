@@ -1,0 +1,53 @@
+# Avio23 - Flight Control Computer (FCC) Hypervisor Configuration
+#
+# Hosts the two partitions that close the loop with the plant on a workstation:
+#
+#   hil_link        owns the datagrams of the plant and the AFDX message to the IOM
+#   flight_control  runs the altitude-hold law in a 3 ms window
+#
+# The window of the law is 3 ms of a 40 ms frame, which is what a 25 Hz loop costs
+# in this schedule. The major frame is the period of the loop: one exchange with
+# the plant per frame.
+
+major_frame: 40ms
+
+partitions:
+  - id: 0
+    name: hil_link
+    duration: 10ms
+    offset: 0ms
+    period: 40ms
+    image: hil_link
+    sockets:
+      - type: udp
+        address: 0.0.0.0:49010   # the plant, on the workstation
+      - type: udp
+        address: 0.0.0.0:49005   # the IOM, over the simulated AFDX network
+
+  - id: 1
+    name: flight_control
+    duration: 3ms
+    offset: 12ms
+    period: 40ms
+    image: flight_control
+
+channel:
+  # The state of the plant goes from the wire to the law.
+  - !Sampling
+    msg_size: 1KB
+    source:
+      partition: hil_link
+      port: plant_state
+    destination:
+      - partition: flight_control
+        port: plant_state
+
+  # The command of the law goes from the law back to the wire.
+  - !Sampling
+    msg_size: 1KB
+    source:
+      partition: flight_control
+      port: law_cmd
+    destination:
+      - partition: hil_link
+        port: law_cmd

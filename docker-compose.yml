@@ -4,6 +4,7 @@
 #
 # Architecture:
 #   sim_gateway  (IOM)     -- generates synthetic flight data
+#   fcc_node     (FCC)     -- closes the loop with the plant of the workstation
 #   cpm_l_node   (CPIOM-L) -- Landing Gear domain
 #   cpm_f_node   (CPIOM-F) -- Fuel domain
 #   cpm_a_node   (CPIOM-A) -- Air Conditioning / ECS domain
@@ -24,6 +25,21 @@ services:
       dockerfile: Dockerfile
     image: avio23-builder:latest
     command: echo "Builder finished"
+
+  # 0. Flight Control Computer: the two partitions that speak the plant's frame.
+  # The plant runs on the workstation (r-sim + avio-hil): this node publishes the
+  # frame port to the host, and answers each datagram where it came from.
+  fcc_node:
+    image: avio23-builder:latest
+    command: a653rs-linux-hypervisor /usr/src/avio23/configs/fcc.yaml
+    privileged: true
+    environment:
+      RUST_LOG: info
+    ports:
+      - "49010:49010/udp"
+    networks:
+      afdx:
+        ipv4_address: 172.20.0.7
 
   # 1. Gateway IOM (Sensor data broadcaster)
   sim_gateway:

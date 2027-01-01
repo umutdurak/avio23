@@ -15,3 +15,6 @@ node_modules/
 .claude/
 .gemini/
 
+
+# Runs of the hardware-in-the-loop link (tools/hil.sh)
+runs/

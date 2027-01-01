@@ -3,6 +3,9 @@ use a653rs::prelude::PartitionExt;
 use a653rs_linux::partition::ApexLogger;
 use log::{info, warn, LevelFilter};
 use std::net::UdpSocket;
+use std::time::{Duration, Instant};
+
+use hil::PlantState;
 
 // Import the structures from CPM libraries
 use cpm_l::IomToCpiomL;
@@ -14,6 +17,11 @@ use cpm_l::CpiomLToIom;
 use cpm_f::CpiomFToIom;
 use cpm_a::CpiomAToIom;
 use cpm_e::CpiomEToIom;
+
+/// How long the IOM trusts the state of the plant that the flight control computer
+/// forwards. The link publishes it once per major frame; two seconds is fifty
+/// frames of silence, which is not a late frame, it is a plant that is not there.
+const PLANT_STALE: Duration = Duration::from_secs(2);
 
 /// Wire code for a tank, as the fuel controller sends it: 0 = not reported.
 fn tank_name(code: u8) -> &'static str {
@@ -71,10 +79,23 @@ mod sim_gateway_partition {
         let mut cpm_a_state = CpiomAToIom::default();
         let mut cpm_e_state = CpiomEToIom::default();
 
+        // The plant of the workstation, as the flight control computer forwards it.
+        let mut plant_state: Option<(PlantState, Instant)> = None;
+        // The fuel of the aircraft, burned at a rate that follows the airspeed.
+        let mut fuel_remaining = 12000.0f32;
+
         loop {
             // 1. Send synthetic telemetry data to each CPM gateway over the network
             let phase_progress = (cycle % 1000) as f32 / 1000.0;
-            let airspeed = 80.0 + phase_progress * 200.0; // 80-280 kt ramp
+            // A plant that is running is the aircraft; a stack that is up without
+            // one still has to fly the domain demonstrations, so it falls back to
+            // the synthetic ramp that the platform shipped with.
+            let live_plant = plant_state
+                .filter(|(_, at)| at.elapsed() < PLANT_STALE)
+                .map(|(state, _)| state);
+            let airspeed = live_plant
+                .map(|state| state.ias_kt)
+                .unwrap_or(80.0 + phase_progress * 200.0); // 80-280 kt ramp
             let gear_down = airspeed < 160.0;
 
             // Landing Gear data
@@ -89,8 +110,9 @@ mod sim_gateway_partition {
                 let _ = socket.send_to(&bytes, "172.20.0.3:49001");
             }
 
-            // Fuel data
-            let fuel_remaining = 12000.0 - (cycle as f32 * 0.1);
+            // Fuel data. 0.1 kg per major frame at 120 kt is the 2.5 kg/s that the
+            // fuel domain is tuned for; a faster aircraft burns faster.
+            fuel_remaining = (fuel_remaining - 0.1 * airspeed / 120.0).max(0.0);
             // The two wing tanks never burn at exactly the same rate. A slow
             // symmetric oscillation of the split moves the imbalance either
             // side of zero, so the fuel controller has a decision to make
@@ -184,6 +206,11 @@ mod sim_gateway_partition {
                                     cpm_a_state.cabin_temp_error_c = data.cabin_temp_error_c;
                                 }
                             }
+                        } else if ip == std::net::IpAddr::V4(std::net::Ipv4Addr::new(172, 20, 0, 7)) {
+                            // FCC: the state of the plant, forwarded once per frame
+                            if let Ok(state) = postcard::from_bytes::<PlantState>(&buf[..size]) {
+                                plant_state = Some((state, Instant::now()));
+                            }
                         } else if ip == std::net::IpAddr::V4(std::net::Ipv4Addr::new(172, 20, 0, 6)) {
                             // CPM-E
                             if let Ok(data) = postcard::from_bytes::<CpiomEToIom>(&buf[..size]) {
@@ -217,6 +244,13 @@ mod sim_gateway_partition {
             if cycle % 25 == 0 {
                 info!("=== Avio23 Flight Telemetry ===");
                 info!("Airspeed: {:.1} kt, Gear Down Switch: {}", airspeed, gear_down);
+                match live_plant {
+                    Some(state) => info!(
+                        "  PLANT: Altitude = {:.0} ft, VS = {:.0} fpm, Pitch = {:.1} deg, IAS = {:.1} kt (live)",
+                        state.altitude_ft, state.vs_fpm, state.pitch_deg, state.ias_kt
+                    ),
+                    None => info!("  PLANT: no live plant, airspeed is the synthetic ramp"),
+                }
                 info!("  CPM-L: Gear Deployed = {}, L/R Brake = {:.1}/{:.1} psi, Steer Angle = {:.1} deg", 
                     cpm_l_state.gear_deployed, cpm_l_state.left_brake_pressure, cpm_l_state.right_brake_pressure, cpm_l_state.nose_wheel_angle);
                 info!("  CPM-F: Total Fuel = {:.1} kg, Warning = {}, Transfer Pump = {}, Pump Valve = {}, Fill Valve = {}, Refueling = {}",

@@ -10,6 +10,7 @@ a653rs-postcard = { version = "0.4", features = ["alloc"] }
 postcard = "1.0"
 log = "0.4"
 serde = { version = "1.0", features = ["derive"] }
+hil = { path = "../hil" }
 cpm_l = { path = "../cpm_l" }
 cpm_f = { path = "../cpm_f" }
 cpm_a = { path = "../cpm_a" }
