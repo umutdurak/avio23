@@ -28,7 +28,7 @@ while [ $# -gt 0 ]; do
         --seconds) SECONDS_TO_RUN="${2:?--seconds needs a number}"; shift 2 ;;
         --no-stack) STACK=0; shift ;;
         --rt) RT="--rt"; shift ;;
-        -h|--help) sed -n '2,17p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        -h|--help) sed -n '2,/^set -euo/p' "$0" | sed '$d' | sed 's/^# \{0,1\}//'; exit 0 ;;
         *) echo "unknown argument: $1" >&2; exit 2 ;;
     esac
 done

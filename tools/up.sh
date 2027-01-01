@@ -30,7 +30,7 @@ while [ $# -gt 0 ]; do
         --build) BUILD=1; shift ;;
         --logs) LOGS=1; shift ;;
         --timeout) TIMEOUT="${2:?--timeout needs a number of seconds}"; shift 2 ;;
-        -h|--help) sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        -h|--help) sed -n '2,/^set -euo/p' "$0" | sed '$d' | sed 's/^# \{0,1\}//'; exit 0 ;;
         *) echo "unknown argument: $1" >&2; exit 2 ;;
     esac
 done
