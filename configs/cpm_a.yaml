@@ -16,14 +16,14 @@ partitions:
 
   - id: 1
     name: bleed_air
-    duration: 2ms
+    duration: 3ms
     offset: 4ms
     period: 40ms
     image: bleed_air
 
   - id: 2
     name: temperature_reg
-    duration: 2ms
+    duration: 3ms
     offset: 8ms
     period: 40ms
     image: temperature_reg

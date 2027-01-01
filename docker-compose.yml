@@ -1,5 +1,3 @@
-version: '3.8'
-
 # Avio23 IMA Platform
 # Each container represents a physical Core Processing Module (CPM)
 # running its own a653rs-linux hypervisor instance.
@@ -15,8 +13,12 @@ version: '3.8'
 # simulating an ARINC 664 (AFDX) backbone.
 
 services:
-  # The common base image that builds the workspace
+  # The common base image that builds the workspace. It is a build step, not a
+  # node of the aircraft, so it lives behind a profile: `docker compose build
+  # builder` still works, but `docker compose up` does not start it (and does
+  # not leave a `builder-1` container behind on every run).
   builder:
+    profiles: ["builder"]
     build:
       context: .
       dockerfile: Dockerfile
@@ -26,8 +28,6 @@ services:
   # 1. Gateway IOM (Sensor data broadcaster)
   sim_gateway:
     image: avio23-builder:latest
-    depends_on:
-      - builder
     command: a653rs-linux-hypervisor /usr/src/avio23/configs/gateway.yaml
     privileged: true
     environment:
@@ -41,8 +41,6 @@ services:
   # 2. Landing Gear Domain (CPIOM-L)
   cpm_l_node:
     image: avio23-builder:latest
-    depends_on:
-      - builder
     command: a653rs-linux-hypervisor /usr/src/avio23/configs/cpm_l.yaml
     privileged: true
     environment:
@@ -54,8 +52,6 @@ services:
   # 3. Fuel Domain (CPIOM-F)
   cpm_f_node:
     image: avio23-builder:latest
-    depends_on:
-      - builder
     command: a653rs-linux-hypervisor /usr/src/avio23/configs/cpm_f.yaml
     privileged: true
     environment:
@@ -67,8 +63,6 @@ services:
   # 4. Air Conditioning / ECS Domain (CPIOM-A)
   cpm_a_node:
     image: avio23-builder:latest
-    depends_on:
-      - builder
     command: a653rs-linux-hypervisor /usr/src/avio23/configs/cpm_a.yaml
     privileged: true
     environment:
@@ -80,8 +74,6 @@ services:
   # 5. Electrical / Energy Domain (CPIOM-E)
   cpm_e_node:
     image: avio23-builder:latest
-    depends_on:
-      - builder
     command: a653rs-linux-hypervisor /usr/src/avio23/configs/cpm_e.yaml
     privileged: true
     environment:

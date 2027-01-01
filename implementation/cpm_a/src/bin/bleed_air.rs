@@ -6,7 +6,7 @@ use cpm_a::{IomToCpiomA, CpiomAToIom};
 
 fn main() {
     ApexLogger::install_panic_hook();
-    ApexLogger::install_logger(LevelFilter::Trace).unwrap();
+    ApexLogger::install_logger(LevelFilter::Info).unwrap();
     info!("Starting Bleed Air Partition");
     bleed_air_partition::Partition.run()
 }

@@ -7,7 +7,7 @@ use std::net::UdpSocket;
 
 fn main() {
     ApexLogger::install_panic_hook();
-    ApexLogger::install_logger(LevelFilter::Trace).unwrap();
+    ApexLogger::install_logger(LevelFilter::Info).unwrap();
     info!("Starting CPM-L Network I/O Gateway");
     cpm_l_gateway::Partition.run()
 }

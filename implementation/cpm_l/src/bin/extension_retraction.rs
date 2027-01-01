@@ -6,7 +6,7 @@ use cpm_l::{IomToCpiomL, CpiomLToIom};
 
 fn main() {
     ApexLogger::install_panic_hook();
-    ApexLogger::install_logger(LevelFilter::Trace).unwrap();
+    ApexLogger::install_logger(LevelFilter::Info).unwrap();
     info!("Starting Extension/Retraction Partition");
     extension_retraction_partition::Partition.run()
 }

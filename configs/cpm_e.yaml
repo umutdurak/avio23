@@ -16,14 +16,14 @@ partitions:
 
   - id: 1
     name: generator_control
-    duration: 2ms
+    duration: 3ms
     offset: 4ms
     period: 40ms
     image: generator_control
 
   - id: 2
     name: load_shedding
-    duration: 2ms
+    duration: 3ms
     offset: 8ms
     period: 40ms
     image: load_shedding

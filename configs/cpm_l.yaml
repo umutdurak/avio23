@@ -16,21 +16,21 @@ partitions:
 
   - id: 1
     name: extension_retraction
-    duration: 2ms
+    duration: 3ms
     offset: 4ms
     period: 40ms
     image: extension_retraction
 
   - id: 2
     name: braking
-    duration: 2ms
+    duration: 3ms
     offset: 8ms
     period: 40ms
     image: braking
 
   - id: 3
     name: steering
-    duration: 2ms
+    duration: 3ms
     offset: 12ms
     period: 40ms
     image: steering

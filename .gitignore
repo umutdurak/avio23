@@ -1,7 +1,9 @@
 # Rust targets
 /implementation/target/
 **/target/
-Cargo.lock
+
+# Node tooling for the tutor deck
+node_modules/
 
 # macOS
 .DS_Store
