@@ -30,6 +30,7 @@ fn grade() {
     }
 
     let mut total_switches = 0;
+    let mut scenarios_passed = 0;
     for (sc, pts) in [
         (Scenario::symmetric_burn(), SYM_POINTS),
         (Scenario::asymmetric_start(), ASYM_POINTS),
@@ -39,6 +40,7 @@ fn grade() {
         total_switches += r.switch_count;
         if r.passed() {
             score += pts;
+            scenarios_passed += 1;
             log.push(format!(
                 "[+{}] scenario '{}' passed (switches={})",
                 pts, sc.name, r.switch_count
@@ -53,7 +55,9 @@ fn grade() {
         }
     }
 
-    if total_switches < 60 * 3 {
+    // A controller that never moves the valve trivially has few switches. The
+    // bonus is for smooth control, so it only counts once something passes.
+    if scenarios_passed > 0 && total_switches < 60 * 3 {
         bonus += HYSTERESIS_BONUS;
         log.push(format!(
             "[+{}] hysteresis bonus (total switches across scenarios: {})",

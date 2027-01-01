@@ -7,7 +7,7 @@ use std::fs;
 use std::io::Write;
 
 use crate::{
-    Controller, FuelSensors, Tank, IMBALANCE_LIMIT_L, MAJOR_FRAME_S, VALVE_COOLDOWN_S,
+    Control, Controller, FuelSensors, Tank, IMBALANCE_LIMIT_L, MAJOR_FRAME_S, VALVE_COOLDOWN_S,
 };
 
 #[derive(Clone)]
@@ -34,8 +34,14 @@ impl Scenario {
     pub fn asymmetric_start() -> Self {
         Self {
             name: "asymmetric_start",
-            left_start_l: 200.0,
-            right_start_l: 280.0,
+            // Starts 8 L apart: inside the 10 L band, but far enough that the
+            // first valve move has to come earlier than in the symmetric case.
+            // A start outside the band would be unwinnable — the plant only
+            // burns from the selected tank, so a gap can be closed at no more
+            // than `flow_lps` per second, and every frame until it is closed
+            // records a violation.
+            left_start_l: 240.0,
+            right_start_l: 248.0,
             flow_lps: 0.12,
             duration_s: 600.0,
             noise_l: 0.0,
@@ -44,8 +50,8 @@ impl Scenario {
     pub fn noisy_sensors() -> Self {
         Self {
             name: "noisy_sensors",
-            left_start_l: 240.0,
-            right_start_l: 260.0,
+            left_start_l: 248.0,
+            right_start_l: 252.0,
             flow_lps: 0.10,
             duration_s: 600.0,
             noise_l: 0.5,
@@ -67,8 +73,21 @@ impl ScenarioResult {
     }
 }
 
+/// Replay a scenario through the starter's [`Controller`].
 pub fn run(scenario: &Scenario, verbose: bool, write_csv: bool) -> ScenarioResult {
-    let mut controller = Controller::new();
+    run_with(scenario, &mut Controller::new(), verbose, write_csv)
+}
+
+/// Replay a scenario through any controller that implements [`Control`].
+///
+/// This is how the reference solution (`assignment/solution`) is held to the
+/// same bar as a student submission: identical scenarios, identical checks.
+pub fn run_with<C: Control>(
+    scenario: &Scenario,
+    controller: &mut C,
+    verbose: bool,
+    write_csv: bool,
+) -> ScenarioResult {
     let mut left = scenario.left_start_l;
     let mut right = scenario.right_start_l;
     let mut t = 0.0f32;

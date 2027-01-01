@@ -9,6 +9,28 @@ pub mod scenario;
 
 pub use controller::{Controller, select_fill_tank, select_source_tank};
 
+/// The little bit of behaviour the scenario runner needs from a controller.
+///
+/// It exists so the *same* scenarios can replay a student's controller (the
+/// starter's [`Controller`]) and the reference solution that runs inside the
+/// live `fuel_controller` partition (`assignment/solution`). Students never
+/// implement it themselves — it is blanket-implemented for the starter
+/// controller below.
+pub trait Control {
+    fn step(&mut self, sensors: FuelSensors, t_s: f32) -> (FuelActuators, FuelIndicators);
+    fn current_source(&self) -> Tank;
+}
+
+impl Control for Controller {
+    fn step(&mut self, sensors: FuelSensors, t_s: f32) -> (FuelActuators, FuelIndicators) {
+        Controller::step(self, sensors, t_s)
+    }
+
+    fn current_source(&self) -> Tank {
+        Controller::current_source(self)
+    }
+}
+
 /// Which fuel tank a valve is connected to.
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
 pub enum Tank {

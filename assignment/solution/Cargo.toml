@@ -1,0 +1,15 @@
+[package]
+name = "fuel_controller_solution"
+version = "0.1.0"
+edition = "2021"
+description = "Avio23 assignment — reference solution, run in a live CPM-F partition"
+
+[lib]
+name = "fuel_controller_solution"
+path = "src/lib.rs"
+
+[dependencies]
+# Types only: FuelSensors, FuelActuators, FuelIndicators, Tank, constants.
+# Keeping the starter as the single definition means the live partition and
+# the offline bench can never disagree about the shape of a frame.
+fuel_controller_starter = { path = "../starter" }
