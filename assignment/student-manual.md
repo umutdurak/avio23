@@ -55,8 +55,8 @@ The Fuel CPM normally hosts three partitions:
 | Partition | What it does | Slot |
 |-----------|-------------|------|
 | `cpm_f_gateway` | Talks to the AFDX network, fans data in/out | 0 ms → 3 ms |
-| `fuel_quantity` | Estimates total/per-tank fuel mass | 4 ms → 6 ms |
-| `transfer_pump` | Drives the wing-to-wing transfer pumps | 8 ms → 10 ms |
+| `fuel_quantity` | Estimates total/per-tank fuel mass | 4 ms → 7 ms |
+| `transfer_pump` | Drives the wing-to-wing transfer pumps | 8 ms → 11 ms |
 
 For this assignment a **fourth partition** is added: **`fuel_controller`**. It receives the tank levels + fuel flow, and decides:
 

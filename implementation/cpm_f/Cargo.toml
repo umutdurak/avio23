@@ -10,3 +10,5 @@ a653rs-postcard = { version = "0.4", features = ["alloc"] }
 postcard = "1.0"
 log = "0.4"
 serde = { version = "1.0", features = ["derive"] }
+# The reference solution for the assignment, run in the live partition.
+fuel_controller_solution = { path = "../../assignment/solution" }

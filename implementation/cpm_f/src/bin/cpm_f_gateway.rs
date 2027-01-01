@@ -7,7 +7,7 @@ use std::net::UdpSocket;
 
 fn main() {
     ApexLogger::install_panic_hook();
-    ApexLogger::install_logger(LevelFilter::Trace).unwrap();
+    ApexLogger::install_logger(LevelFilter::Info).unwrap();
     info!("Starting CPM-F Network I/O Gateway");
     cpm_f_gateway::Partition.run()
 }
@@ -27,11 +27,15 @@ mod cpm_f_gateway {
     #[sampling_in(name = "pump_to_iom", msg_size = "1KB", refresh_period = "40ms")]
     struct PumpToIomPort;
 
+    #[sampling_in(name = "ctrl_to_iom", msg_size = "1KB", refresh_period = "40ms")]
+    struct CtrlToIomPort;
+
     #[start(cold)]
     fn cold_start(mut ctx: start::Context) {
         ctx.create_iom_to_fuel_port().unwrap();
         ctx.create_fuel_qty_to_iom_port().unwrap();
         ctx.create_pump_to_iom_port().unwrap();
+        ctx.create_ctrl_to_iom_port().unwrap();
         ctx.create_run_app().unwrap().start().unwrap();
     }
 
@@ -84,6 +88,16 @@ mod cpm_f_gateway {
             if let Ok((valid, data)) = ctx.pump_to_iom_port.as_ref().unwrap().recv_type::<CpiomFToIom>() {
                 if valid == Validity::Valid {
                     combined.transfer_pump_active = data.transfer_pump_active;
+                    has_data = true;
+                }
+            }
+            // The fuel controller reports valve positions. Its message carries
+            // nothing else, so the merge keys off the tank codes being set.
+            if let Ok((valid, data)) = ctx.ctrl_to_iom_port.as_ref().unwrap().recv_type::<CpiomFToIom>() {
+                if valid == Validity::Valid && (data.pump_source != 0 || data.fill_target != 0) {
+                    combined.pump_source = data.pump_source;
+                    combined.fill_target = data.fill_target;
+                    combined.refueling_active = data.refueling_active;
                     has_data = true;
                 }
             }

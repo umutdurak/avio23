@@ -1,5 +1,10 @@
 # Avio23 - Fuel Domain (CPM-F) Hypervisor Configuration
-# Hosts: local Network I/O Gateway and two Fuel applications
+# Hosts: local Network I/O Gateway and three Fuel applications
+#
+# This is the *demo* configuration: the fuel_controller partition is present
+# and wired, and runs the reference solution from assignment/solution.
+# The student version of this file, with the TODOs, is
+# assignment/starter/cpm_f.yaml.
 
 major_frame: 40ms
 
@@ -16,17 +21,26 @@ partitions:
 
   - id: 1
     name: fuel_quantity
-    duration: 2ms
+    duration: 3ms
     offset: 4ms
     period: 40ms
     image: fuel_quantity
 
   - id: 2
     name: transfer_pump
-    duration: 2ms
+    duration: 3ms
     offset: 8ms
     period: 40ms
     image: transfer_pump
+
+  # The assignment's fourth partition. A student picks this window themselves;
+  # anywhere in 12..40 ms with duration 1..5 ms that does not overlap works.
+  - id: 3
+    name: fuel_controller
+    duration: 3ms
+    offset: 12ms
+    period: 40ms
+    image: fuel_controller
 
 channel:
   # Gateway -> Applications: sensor data
@@ -39,6 +53,8 @@ channel:
       - partition: fuel_quantity
         port: iom_to_fuel
       - partition: transfer_pump
+        port: iom_to_fuel
+      - partition: fuel_controller
         port: iom_to_fuel
 
   # Applications -> Gateway: status commands
@@ -59,3 +75,12 @@ channel:
     destination:
       - partition: cpm_f_gateway
         port: pump_to_iom
+
+  - !Sampling
+    msg_size: 1KB
+    source:
+      partition: fuel_controller
+      port: ctrl_to_iom
+    destination:
+      - partition: cpm_f_gateway
+        port: ctrl_to_iom

@@ -15,7 +15,7 @@
 #
 #   3. Add a NEW sampling channel that carries actuator commands
 #      from `fuel_controller` back to `cpm_f_gateway`, on port
-#      `controller_to_iom`.
+#      `ctrl_to_iom`.
 #
 # Validate with:
 #   cargo run --bin test_bench -- --validate-config
@@ -36,14 +36,14 @@ partitions:
 
   - id: 1
     name: fuel_quantity
-    duration: 2ms
+    duration: 3ms
     offset: 4ms
     period: 40ms
     image: fuel_quantity
 
   - id: 2
     name: transfer_pump
-    duration: 2ms
+    duration: 3ms
     offset: 8ms
     period: 40ms
     image: transfer_pump
@@ -57,8 +57,8 @@ partitions:
   #   - the window (offset..offset+duration) must not overlap
   #     any existing partition window:
   #         cpm_f_gateway  0..3 ms
-  #         fuel_quantity  4..6 ms
-  #         transfer_pump  8..10 ms
+  #         fuel_quantity  4..7 ms
+  #         transfer_pump  8..11 ms
   # ----------------------------------------------------------
   - id: 3
     name: fuel_controller
@@ -108,7 +108,8 @@ channel:
   # ----------------------------------------------------------
   # TODO (student, Part 1, Step 1.2b):
   # Add a brand-new sampling channel whose source is
-  # `fuel_controller` (port: controller_to_iom) and whose
-  # destination is `cpm_f_gateway` (port: controller_to_iom).
+  # `fuel_controller` (port: ctrl_to_iom) and whose
+  # destination is `cpm_f_gateway` (port: ctrl_to_iom).
   # Copy the shape of the channel above.
+  # (Port names are capped at 16 characters by a653rs.)
   # ----------------------------------------------------------

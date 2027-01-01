@@ -6,7 +6,7 @@ use cpm_f::{IomToCpiomF, CpiomFToIom};
 
 fn main() {
     ApexLogger::install_panic_hook();
-    ApexLogger::install_logger(LevelFilter::Trace).unwrap();
+    ApexLogger::install_logger(LevelFilter::Info).unwrap();
     info!("Starting Transfer Pump Partition");
     transfer_pump_partition::Partition.run()
 }

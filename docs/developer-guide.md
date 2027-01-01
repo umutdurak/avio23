@@ -38,7 +38,7 @@ The platform is built around real CS-23 / Part 23 commuter-category aircraft dom
 |-----|--------|-----------|
 | `sim_gateway` | I/O Module — synthetic sensor source | `sim_gateway` |
 | `cpm_l_node` | Landing Gear | `cpm_l_gateway`, `extension_retraction`, `braking`, `steering` |
-| `cpm_f_node` | Fuel | `cpm_f_gateway`, `fuel_quantity`, `transfer_pump` |
+| `cpm_f_node` | Fuel | `cpm_f_gateway`, `fuel_quantity`, `transfer_pump`, `fuel_controller` |
 | `cpm_a_node` | ECS / Air Conditioning | `cpm_a_gateway`, `bleed_air`, `temperature_reg` |
 | `cpm_e_node` | Electrical / Energy | `cpm_e_gateway`, `generator_control`, `load_shedding` |
 
@@ -65,7 +65,7 @@ The hypervisor scheduler is **static and periodic**. Every CPM has a **major fra
 
 ```
 Major frame = 40 ms
-| gateway 3ms | fuel_qty 2ms | transfer_pump 2ms | …idle… | gateway … (next frame)
+| gateway 3ms | fuel_qty 3ms | transfer_pump 3ms | fuel_controller 3ms | …idle… |
 ```
 
 A partition runs only inside its window. If it overruns, the hypervisor preempts it and the next partition starts on time. Timing is deterministic — you can prove the system meets its real-time constraints by inspection.

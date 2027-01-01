@@ -15,9 +15,18 @@ use cpm_f::CpiomFToIom;
 use cpm_a::CpiomAToIom;
 use cpm_e::CpiomEToIom;
 
+/// Wire code for a tank, as the fuel controller sends it: 0 = not reported.
+fn tank_name(code: u8) -> &'static str {
+    match code {
+        1 => "Left",
+        2 => "Right",
+        _ => "?",
+    }
+}
+
 fn main() {
     ApexLogger::install_panic_hook();
-    ApexLogger::install_logger(LevelFilter::Trace).unwrap();
+    ApexLogger::install_logger(LevelFilter::Info).unwrap();
     info!("Starting Simulation Gateway (IOM)");
     sim_gateway_partition::Partition.run()
 }
@@ -82,9 +91,15 @@ mod sim_gateway_partition {
 
             // Fuel data
             let fuel_remaining = 12000.0 - (cycle as f32 * 0.1);
+            // The two wing tanks never burn at exactly the same rate. A slow
+            // symmetric oscillation of the split moves the imbalance either
+            // side of zero, so the fuel controller has a decision to make
+            // every ~30 s; the total is unchanged, so nothing else in the
+            // telemetry moves.
+            let wing_split_kg = 12.0 * (cycle as f32 * 0.004).sin();
             let fuel_data = IomToCpiomF {
-                left_tank_kg: fuel_remaining * 0.4,
-                right_tank_kg: fuel_remaining * 0.4,
+                left_tank_kg: fuel_remaining * 0.4 + wing_split_kg,
+                right_tank_kg: fuel_remaining * 0.4 - wing_split_kg,
                 center_tank_kg: fuel_remaining * 0.2,
                 fuel_temp_c: -15.0 + phase_progress * 5.0,
             };
@@ -149,6 +164,13 @@ mod sim_gateway_partition {
                                 } else if data.total_fuel_kg == 0.0 {
                                     cpm_f_state.transfer_pump_active = false;
                                 }
+                                // A non-zero tank code means the fuel
+                                // controller made a decision this frame.
+                                if data.pump_source != 0 {
+                                    cpm_f_state.pump_source = data.pump_source;
+                                    cpm_f_state.fill_target = data.fill_target;
+                                    cpm_f_state.refueling_active = data.refueling_active;
+                                }
                             }
                         } else if ip == std::net::IpAddr::V4(std::net::Ipv4Addr::new(172, 20, 0, 5)) {
                             // CPM-A
@@ -197,8 +219,9 @@ mod sim_gateway_partition {
                 info!("Airspeed: {:.1} kt, Gear Down Switch: {}", airspeed, gear_down);
                 info!("  CPM-L: Gear Deployed = {}, L/R Brake = {:.1}/{:.1} psi, Steer Angle = {:.1} deg", 
                     cpm_l_state.gear_deployed, cpm_l_state.left_brake_pressure, cpm_l_state.right_brake_pressure, cpm_l_state.nose_wheel_angle);
-                info!("  CPM-F: Total Fuel = {:.1} kg, Warning = {}, Transfer Pump = {}", 
-                    cpm_f_state.total_fuel_kg, cpm_f_state.low_fuel_warning, cpm_f_state.transfer_pump_active);
+                info!("  CPM-F: Total Fuel = {:.1} kg, Warning = {}, Transfer Pump = {}, Pump Valve = {}, Fill Valve = {}, Refueling = {}",
+                    cpm_f_state.total_fuel_kg, cpm_f_state.low_fuel_warning, cpm_f_state.transfer_pump_active,
+                    tank_name(cpm_f_state.pump_source), tank_name(cpm_f_state.fill_target), cpm_f_state.refueling_active);
                 info!("  CPM-A: Bleed Valve = {:.1}%, Pack Valve Open = {}, ECS Fault = {}", 
                     cpm_a_state.bleed_valve_pct, cpm_a_state.pack_valve_open, cpm_a_state.ecs_fault);
                 info!("  CPM-E: Gen1/Gen2 Online = {}/{}, Battery Charging = {}, Load Shed = {}", 

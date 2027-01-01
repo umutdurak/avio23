@@ -24,6 +24,39 @@ Everything needed for the **Aeronautical Informatics** 2-hour hands-on session l
 
 ## Reference solution for the tutor
 
-A passing reference implementation of `select_source_tank` is intentionally **not** committed here, so the starter folder can be handed out as-is. The tutor's private reference lives outside this directory (or on a separate branch).
+A passing reference implementation lives in [`solution/`](solution/), a sibling
+of the starter so the starter folder can still be handed out as-is. It is what
+the live `fuel_controller` partition runs:
 
-The full Avio23 docker stack at the repo root (`docker compose up`) is the live demo target. Drop a student's `controller.rs` into a pre-prepared `implementation/cpm_f/src/bin/fuel_controller.rs` wrapper (provided separately) to demo their code on real partitions.
+```
+starter/     students edit this     cargo test, offline, 5/100 until they work
+solution/    reference solution     runs in the CPM-F partition on the stack
+```
+
+`solution/` holds only `src/controller.rs` plus a re-export of the starter's
+types, and its `tests/scenarios.rs` replays the same three scenarios the grader
+uses. Keep it passing: `cd assignment/solution && cargo test --release`.
+
+### Demo a student's submission on the full stack
+
+The live partition depends on the solution crate, so a submission is one file
+copy away:
+
+```bash
+cp path/to/student/src/controller.rs assignment/solution/src/controller.rs
+tools/up.sh --build
+```
+
+`controller.rs` is self-contained by design (it uses only `FuelSensors`,
+`FuelActuators`, `FuelIndicators`, `Tank` and the three constants, all
+re-exported for it by `solution/src/lib.rs`), so a student file compiles there
+unchanged. The IOM telemetry line then shows that student's valve decisions:
+
+```
+CPM-F: Total Fuel = 11946.4 kg, Warning = false, Transfer Pump = false,
+       Pump Valve = Left, Fill Valve = Right, Refueling = false
+```
+
+Before the session, run `tools/up.sh` once: it verifies that every partition
+actually started and restarts any node that did not, so a frozen domain does
+not surprise you in front of the room. `tools/down.sh` stops the stack.

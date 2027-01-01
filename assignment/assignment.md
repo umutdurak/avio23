@@ -97,7 +97,7 @@ Fill in the three TODOs. Constraints:
 
 - `period` must equal the major frame (`40ms`).
 - `duration` must be ≥ 1 ms and ≤ 5 ms. (1 ms is plenty; 5 ms is the most you'll be granted.)
-- `offset + duration` must not overlap with any existing window. Existing windows: 0–3 ms (`cpm_f_gateway`), 4–6 ms (`fuel_quantity`), 8–10 ms (`transfer_pump`).
+- `offset + duration` must not overlap with any existing window. Existing windows: 0–3 ms (`cpm_f_gateway`), 4–7 ms (`fuel_quantity`), 8–11 ms (`transfer_pump`).
 - `offset + duration ≤ 40ms`.
 
 ### Step 1.2 — Wire the sampling ports
@@ -106,9 +106,15 @@ The `channel:` block at the bottom of the file lists every sampling-port connect
 
 (a) **Add `fuel_controller` as a destination** of the existing `iom_to_fuel` channel (so your partition can read sensors).
 
-(b) **Create a new channel** that carries your actuator commands from `fuel_controller` back to `cpm_f_gateway` on port `controller_to_iom`.
+(b) **Create a new channel** that carries your actuator commands from `fuel_controller` back to `cpm_f_gateway` on port `ctrl_to_iom`.
 
 Look at how the other channels are declared — your block follows the same shape.
+
+> Port names are limited to **16 characters** by the binding library
+> (`a653rs`), which fails to compile a partition with a longer one. That is why
+> the port is `ctrl_to_iom` and not `controller_to_iom`: it costs nothing to
+> learn on the bench instead of in front of the class. Your YAML validator does
+> not check this — the compiler does.
 
 ### Step 1.3 — Validate
 

@@ -74,10 +74,10 @@ Each CPM runs a local hypervisor (`a653rs-linux`, from DLR-FT) that schedules it
 
 ```
 Major frame = 40 ms
-| gateway 3ms | app_1 2ms | app_2 2ms | idle 33ms |
+| gateway 3ms | app_1 3ms | app_2 3ms | idle 31ms |
 ```
 
-*Speaker notes:* The 33 ms of idle margin is intentional. Real systems get budget conflicts late in the program; you want headroom. Avio23 leaves plenty so students have room to add their own partition.
+*Speaker notes:* The 31 ms of idle margin is intentional. Real systems get budget conflicts late in the program; you want headroom. Avio23 leaves plenty so students have room to add their own partition.
 
 ---
 
@@ -119,7 +119,7 @@ Today everyone works in here.
    | fuel_quantity | transfer_pump   | fuel_controller |   <-- you add this one
    +---------------+-----------------+-----------------+
                   |
-                  | controller_to_iom
+                  | ctrl_to_iom
                   v
               [ cpm_f_gateway ] -> AFDX -> sim_gateway -> sim
 ```
